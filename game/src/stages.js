@@ -29,7 +29,7 @@ export const STAGES = [
     },
     start: { x: 170, y: 590 },
     farmerStart: { x: 640, y: 210, facing: Math.PI / 2 },
-    exit: { x: 1192, y: 322, w: 38, h: 122, label: 'GATE' },
+    exit: { x: 1192, y: 322, w: 38, h: 122, label: 'GATE', sign: true },
     hides: [
       hide('hay', 360, 270, 100, 66, 410, 350),
       hide('hay', 830, 520, 100, 66, 880, 600),

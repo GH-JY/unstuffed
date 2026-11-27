@@ -434,56 +434,95 @@ export function drawKnife(ctx, x, y, angle, scale = 1) {
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.scale(scale, scale);
-  ctx.globalAlpha = 0.28;
+  // Keep any alpha the caller set (the motion ghosts in the hazard layer rely on it).
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * 0.26;
   ctx.fillStyle = C.ink;
-  rr(ctx, -38, 5, 64, 8, 4);
+  rr(ctx, -56, 6, 88, 7, 3.5);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = alpha;
 
-  // Long tapered carving blade, heel at the bolster and the point at -46.
-  const steel = ctx.createLinearGradient(0, -10, 0, 8);
-  steel.addColorStop(0, '#f2f4f4');
-  steel.addColorStop(0.45, '#c9cfd2');
-  steel.addColorStop(1, '#8d969b');
+  // A classic carving knife: a long, slender blade with a straight spine, a bellying edge and a
+  // sharp point at -64, then a bolster and a dark riveted handle behind it.
+  const steel = ctx.createLinearGradient(0, -7, 0, 6);
+  steel.addColorStop(0, '#f4f6f6');
+  steel.addColorStop(0.42, '#c2cacd');
+  steel.addColorStop(1, '#7e888f');
   ctx.beginPath();
-  ctx.moveTo(-46, 0);
-  ctx.bezierCurveTo(-36, -8, -18, -12, 2, -7);
-  ctx.lineTo(2, 6);
-  ctx.bezierCurveTo(-14, 9, -32, 7, -46, 0);
+  ctx.moveTo(-64, 0);
+  ctx.bezierCurveTo(-52, -4.4, -26, -5.6, -2, -5.6);
+  ctx.lineTo(-2, 3.2);
+  ctx.bezierCurveTo(-26, 6.4, -50, 4.6, -64, 0);
   ctx.closePath();
   ctx.fillStyle = steel;
   ctx.fill();
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2.2;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-38, -2);
-  ctx.bezierCurveTo(-28, -7, -12, -9.5, -1, -6);
+  ctx.lineWidth = 2.6;
   ctx.stroke();
 
-  // Bolster and a dark wooden handle with rivets: unmistakably a carving knife.
-  fillRR(ctx, 0, -8.5, 7, 17, 2.5, C.steelDark);
-  ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 1.5;
-  rr(ctx, 0, -8.5, 7, 17, 2.5);
-  ctx.stroke();
-  fillRR(ctx, 6, -7.5, 22, 15, 5, '#4a2f1e');
-  ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2;
-  rr(ctx, 6, -7.5, 22, 15, 5);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(20,10,5,0.35)';
+  // Spine highlight and a brighter bevel just above the edge.
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(10, -3);
-  ctx.lineTo(24, -4);
-  ctx.moveTo(10, 2);
-  ctx.lineTo(24, 1);
+  ctx.moveTo(-56, -1.8);
+  ctx.bezierCurveTo(-42, -4.4, -22, -5.2, -5, -5);
   ctx.stroke();
-  fillCircle(ctx, 12, 0, 2.1, C.steel);
-  fillCircle(ctx, 21, 0, 2.1, C.steel);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-54, 2.6);
+  ctx.bezierCurveTo(-40, 4.2, -22, 4.4, -6, 2.6);
+  ctx.stroke();
+
+  // Bolster, then a dark riveted handle with a rounded pommel.
+  fillRR(ctx, -3.5, -6.4, 8, 12.8, 2.5, C.steelDark);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.5;
+  rr(ctx, -3.5, -6.4, 8, 12.8, 2.5);
+  ctx.stroke();
+  fillRR(ctx, 3.5, -5.4, 28, 10.8, 4.5, '#4a2f1e');
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2;
+  rr(ctx, 3.5, -5.4, 28, 10.8, 4.5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,10,5,0.35)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(8, -2.6);
+  ctx.lineTo(28, -3.4);
+  ctx.moveTo(8, 1.4);
+  ctx.lineTo(28, 0.8);
+  ctx.stroke();
+  fillCircle(ctx, 10.5, 0, 1.9, C.steel);
+  fillCircle(ctx, 18.5, 0, 1.9, C.steel);
+  fillCircle(ctx, 26.5, 0, 1.9, C.steel);
+  ctx.restore();
+}
+
+/** A bright plaque with a gold arrow, for exits that must read at thumbnail size. */
+function drawExitSign(ctx, cx, cy) {
+  ctx.save();
+  // Dark plaque, gold border, cream lettering: legible over grass, crates and bales.
+  fillRR(ctx, cx - 42, cy - 36, 84, 28, 7, 'rgba(43,26,18,0.94)');
+  ctx.strokeStyle = C.gold;
+  ctx.lineWidth = 2.5;
+  rr(ctx, cx - 42, cy - 36, 84, 28, 7);
+  ctx.stroke();
+  ctx.fillStyle = C.cream;
+  ctx.font = '800 17px Verdana, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('EXIT', cx, cy - 15);
+  // A gold arrow pointing down at the door.
+  ctx.beginPath();
+  ctx.moveTo(cx - 9, cy - 6);
+  ctx.lineTo(cx + 9, cy - 6);
+  ctx.lineTo(cx, cy + 4);
+  ctx.closePath();
+  ctx.fillStyle = C.gold;
+  ctx.fill();
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -491,7 +530,8 @@ export function drawDoor(ctx, door, time) {
   const { x, y, w, h } = door;
   ctx.save();
   const pulse = 0.55 + 0.25 * Math.sin(time * 2.4);
-  ctx.globalAlpha = 0.22 * pulse;
+  // Flagged exits get a stronger halo and a proper sign so they read at thumbnail size.
+  ctx.globalAlpha = (door.sign ? 0.4 : 0.22) * pulse;
   fillRR(ctx, x - 22, y - 14, w + 44, h + 24, 20, C.gold);
   ctx.globalAlpha = 1;
   fillRR(ctx, x - 6, y - 6, w + 12, h + 12, 8, C.woodDark);
@@ -505,10 +545,18 @@ export function drawDoor(ctx, door, time) {
     ctx.stroke();
   }
   fillCircle(ctx, x + w - 12, y + h / 2, 4, C.gold);
-  ctx.fillStyle = C.ink;
-  ctx.font = '700 13px Verdana, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('EXIT', x + w / 2, y - 12);
+  if (door.sign) {
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 2.5;
+    rr(ctx, x - 2, y - 2, w + 4, h + 4, 6);
+    ctx.stroke();
+    drawExitSign(ctx, x + w / 2, y - 12);
+  } else {
+    ctx.fillStyle = C.ink;
+    ctx.font = '700 13px Verdana, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', x + w / 2, y - 12);
+  }
   ctx.restore();
 }
 

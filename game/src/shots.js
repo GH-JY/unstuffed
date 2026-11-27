@@ -84,14 +84,19 @@ function stageKitchen(world, seed) {
   state.banner = null;
   freezeSoilTimers(state.hazards);
 
-  // All three oven jets are lit for the frame: clock 1.0 plus six 1/60 s ticks keeps each in 'on'.
-  state.hazards.clock = 1.0;
+  // All three oven jets are lit for the frame: clock 0.85 plus fourteen 1/60 s ticks keeps each in
+  // its 'on' window (1.08, 1.40 and 1.72 on a 3.8 s cycle).
+  state.hazards.clock = 0.85;
 
   const turkey = state.turkey;
-  turkey.x = 700;
-  turkey.y = 548;
-  turkey.facing = 0.04;
-  turkey.hopT = 0.3;
+  // The bird sprints right into a real hop and, fourteen ticks later, hangs at the apex over the
+  // bare checker between the first and second jets: the flames of the leftmost jet lick up just
+  // behind its tail fan, while the body and head sit over clear floor. Its hit circle clears the
+  // flame slot at ground y 444 (radius 18 reaches 462; the jet top is 470), so this is a real,
+  // damage-free pose from the shipped update loop.
+  turkey.x = 250;
+  turkey.y = 444;
+  turkey.facing = 0;
   turkey.stamina = 42;
 
   // Cobb scans from the right; his lantern cone washes across the checker toward the bird.
@@ -102,24 +107,37 @@ function stageKitchen(world, seed) {
   farmer.wait = 5;
   farmer.sweep = 0;
 
-  // A carving knife already through its arc, skimming over the turkey's head.
-  spawnKnifeAt(state.hazards.list, 820, 445, 2.75, 520);
+  const run = { mx: 1, my: 0, sprint: false, hop: true, hide: false, gobble: null };
+  for (let i = 0; i < 14; i += 1) {
+    world.update(STEP, run);
+    run.hop = false;
+  }
+
+  // Keep the simulated hop pose (z, hopT, facing); only pin the bird's exact ground spot, in the
+  // clear gap between the two jets so its whole silhouette reads against pale checker.
+  turkey.x = 310;
+  turkey.y = 444;
+
+  // A carving knife on a rising diagonal above the tail: the handle sits just over the tail fan
+  // and the blade climbs up-right past the shoulder, with its ghosts and speed lines trailing left
+  // and staying above both the bird and the flame tips. The blade never crosses the body or head.
+  spawnKnifeAt(state.hazards.list, 298, 350, -0.22, 520);
   const knife = state.hazards.list[state.hazards.list.length - 1];
+  knife.spin = knife.angle + Math.PI; // blade leads the flight, handle trails
 
   const rng = createRandom(seed + 29);
-  emitSparkles(state.particles, 150, 486, 10, rng, '#f4a62c');
-  emitSparkles(state.particles, 226, 478, 10, rng, '#ffd27a');
+  // Embers at the three lit jets, kept clear of the bird so no spark reads as fire on it.
+  emitSparkles(state.particles, 150, 486, 8, rng, '#f4a62c');
+  emitSparkles(state.particles, 270, 484, 8, rng, '#ffd27a');
   emitSparkles(state.particles, 392, 478, 10, rng, '#e8781f');
   emitSparkles(state.particles, 558, 478, 10, rng, '#ffc862');
   // A second, higher burst so the embers read as sparks in the air, not just glow at the grates.
-  emitSparkles(state.particles, 230, 430, 6, rng, '#ffb347');
   emitSparkles(state.particles, 396, 424, 6, rng, '#f4a62c');
   emitSparkles(state.particles, 562, 430, 6, rng, '#ffd27a');
-  emitDust(state.particles, 664, 560, 5, rng);
-
-  for (let i = 0; i < 6; i += 1) world.update(STEP, IDLE);
-
-  knife.spin = knife.angle + Math.PI; // blade leads the flight, handle trails
+  // Dust hanging under the bird's shadow, kept in the clear gap so it never washes over a flame.
+  emitDust(state.particles, 292, 456, 4, rng);
+  emitDust(state.particles, 314, 461, 4, rng);
+  emitDust(state.particles, 664, 560, 4, rng);
 
   state.banner = null;
   state.score = 3120;
@@ -127,10 +145,7 @@ function stageKitchen(world, seed) {
   state.lives = 2;
   state.gobbleCd = 0;
   state.time = 91.7;
-  turkey.facing = 0.04;
   turkey.stamina = 39;
-  turkey.hopT = 0.3;
-  turkey.z = 16;
   turkey.moving = true;
   turkey.invuln = 0;
   state.cornField[0].taken = true;
@@ -138,7 +153,7 @@ function stageKitchen(world, seed) {
   state.cornField[2].taken = true;
   state.cornField[3].taken = true;
 
-  updateParticles(state.particles, 0.12);
+  updateParticles(state.particles, 0.1);
 }
 
 export function runShot(name, seed, ctx) {
