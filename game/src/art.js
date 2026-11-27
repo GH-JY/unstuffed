@@ -324,20 +324,64 @@ export function drawCrate(ctx, x, y, w, h) {
 }
 
 export function drawStove(ctx, x, y, w, h, glow) {
-  shadow(ctx, x + w / 2, y + h + 3, w * 0.55, 7);
+  shadow(ctx, x + w / 2, y + h + 4, w * 0.57, 8);
+
+  // Warm halo from the open oven door, strongest while the jets are firing.
+  const mouthW = w * 0.68;
+  const mouthH = h * 0.42;
+  const mx = x + (w - mouthW) / 2;
+  const my = y + h * 0.32;
+  if (glow > 0.15) {
+    const halo = ctx.createRadialGradient(
+      mx + mouthW / 2, my + mouthH * 0.6, 6,
+      mx + mouthW / 2, my + mouthH * 0.6, w * 1.15,
+    );
+    halo.addColorStop(0, `rgba(255, 176, 70, ${0.36 * glow})`);
+    halo.addColorStop(0.55, `rgba(224, 96, 24, ${0.18 * glow})`);
+    halo.addColorStop(1, 'rgba(224, 96, 24, 0)');
+    fillCircle(ctx, mx + mouthW / 2, my + mouthH * 0.6, w * 1.15, halo);
+  }
+
+  // Cast-iron body.
   fillRR(ctx, x, y, w, h, 8, '#4a3a34');
   ctx.strokeStyle = C.ink;
   ctx.lineWidth = 3;
   rr(ctx, x, y, w, h, 8);
   ctx.stroke();
-  fillRR(ctx, x + 8, y + 8, w - 16, h - 16, 5, '#3a2b26');
-  const mouthW = w * 0.5;
-  const mouthH = h * 0.36;
-  fillRR(ctx, x + (w - mouthW) / 2, y + (h - mouthH) / 2, mouthW, mouthH, 4, '#211613');
+  fillRR(ctx, x + 8, y + 8, w - 16, h - 16, 5, '#332620');
+
+  // The open mouth: a black throat with coals and a hot gradient.
+  fillRR(ctx, mx - 4, my - 4, mouthW + 8, mouthH + 8, 5, '#15100d');
+  const fire = ctx.createLinearGradient(0, my, 0, my + mouthH);
+  fire.addColorStop(0, glow > 0.4 ? 'rgba(255, 224, 150, 0.95)' : 'rgba(120, 54, 20, 0.7)');
+  fire.addColorStop(0.45, `rgba(240, 126, 34, ${0.55 + glow * 0.4})`);
+  fire.addColorStop(1, 'rgba(96, 26, 8, 0.95)');
+  fillRR(ctx, mx, my, mouthW, mouthH, 4, fire);
+  fillCircle(ctx, mx + mouthW * 0.3, my + mouthH * 0.66, 3.4, `rgba(255, 236, 170, ${0.5 + glow * 0.5})`);
+  fillCircle(ctx, mx + mouthW * 0.64, my + mouthH * 0.55, 2.6, `rgba(255, 206, 112, ${0.5 + glow * 0.5})`);
+  ctx.strokeStyle = `rgba(255, 190, 96, ${0.35 + glow * 0.6})`;
+  ctx.lineWidth = 2;
+  rr(ctx, mx - 1, my - 1, mouthW + 2, mouthH + 2, 4);
+  ctx.stroke();
+
+  // The door itself, hinged at the mouth and swung down toward the viewer.
   ctx.save();
-  ctx.globalAlpha = 0.5 + glow * 0.5;
-  fillRR(ctx, x + (w - mouthW) / 2 + 5, y + (h - mouthH) / 2 + 5, mouthW - 10, mouthH - 10, 3, C.rust);
+  ctx.translate(x + w / 2, my + mouthH - 1);
+  ctx.beginPath();
+  ctx.moveTo(-mouthW / 2 - 5, 0);
+  ctx.lineTo(mouthW / 2 + 5, 0);
+  ctx.lineTo(mouthW / 2 - 3, 21);
+  ctx.lineTo(-mouthW / 2 + 3, 21);
+  ctx.closePath();
+  ctx.fillStyle = '#5a463a';
+  ctx.fill();
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  fillRR(ctx, -mouthW / 2 + 10, 5, mouthW - 20, 9, 3, '#3b2c25');
+  fillCircle(ctx, 0, 13, 2.6, glow > 0.4 ? C.gold : C.steelDark);
   ctx.restore();
+
   fillCircle(ctx, x + 12, y + 12, 3, C.steelDark);
   fillCircle(ctx, x + w - 12, y + 12, 3, C.steelDark);
 }
@@ -392,26 +436,54 @@ export function drawKnife(ctx, x, y, angle, scale = 1) {
   ctx.scale(scale, scale);
   ctx.globalAlpha = 0.28;
   ctx.fillStyle = C.ink;
-  rr(ctx, -22, 1, 44, 7, 3);
+  rr(ctx, -38, 5, 64, 8, 4);
   ctx.fill();
   ctx.globalAlpha = 1;
-  ctx.fillStyle = C.steel;
+
+  // Long tapered carving blade, heel at the bolster and the point at -46.
+  const steel = ctx.createLinearGradient(0, -10, 0, 8);
+  steel.addColorStop(0, '#f2f4f4');
+  steel.addColorStop(0.45, '#c9cfd2');
+  steel.addColorStop(1, '#8d969b');
   ctx.beginPath();
-  ctx.moveTo(-24, -4);
-  ctx.lineTo(6, -7);
-  ctx.lineTo(14, 0);
-  ctx.lineTo(6, 6);
-  ctx.lineTo(-24, 3);
+  ctx.moveTo(-46, 0);
+  ctx.bezierCurveTo(-36, -8, -18, -12, 2, -7);
+  ctx.lineTo(2, 6);
+  ctx.bezierCurveTo(-14, 9, -32, 7, -46, 0);
   ctx.closePath();
+  ctx.fillStyle = steel;
   ctx.fill();
-  ctx.strokeStyle = C.steelDark;
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
-  fillRR(ctx, 12, -5, 16, 10, 3, C.woodDark);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-38, -2);
+  ctx.bezierCurveTo(-28, -7, -12, -9.5, -1, -6);
+  ctx.stroke();
+
+  // Bolster and a dark wooden handle with rivets: unmistakably a carving knife.
+  fillRR(ctx, 0, -8.5, 7, 17, 2.5, C.steelDark);
   ctx.strokeStyle = C.ink;
   ctx.lineWidth = 1.5;
-  rr(ctx, 12, -5, 16, 10, 3);
+  rr(ctx, 0, -8.5, 7, 17, 2.5);
   ctx.stroke();
+  fillRR(ctx, 6, -7.5, 22, 15, 5, '#4a2f1e');
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2;
+  rr(ctx, 6, -7.5, 22, 15, 5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,10,5,0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(10, -3);
+  ctx.lineTo(24, -4);
+  ctx.moveTo(10, 2);
+  ctx.lineTo(24, 1);
+  ctx.stroke();
+  fillCircle(ctx, 12, 0, 2.1, C.steel);
+  fillCircle(ctx, 21, 0, 2.1, C.steel);
   ctx.restore();
 }
 
@@ -700,79 +772,131 @@ export function drawTurkeyPeek(ctx, spot, time, poke = 0) {
   ctx.restore();
 }
 
-/** The farmer: straw hat, olive overalls, a lantern held out in front. */
+/**
+ * The farmer: a wide straw hat with a gold crown and dark band, a rust work coat over olive
+ * overalls, a cream bib, a red neckerchief and a lantern held out in front. The coat is wider than
+ * the hat brim so the body still shows from above and the whole silhouette reads when scaled down.
+ */
 export function drawFarmer(ctx, f, time) {
-  shadow(ctx, f.x, f.y + 14, 26, 10);
+  shadow(ctx, f.x, f.y + 26, 34, 11);
   const facing = f.facing;
   ctx.save();
   ctx.translate(f.x, f.y);
-  ctx.scale(1.4, 1.4);
-  // Lantern arm and glow.
-  const lx = Math.cos(facing) * 30 + Math.cos(facing + Math.PI / 2) * 11;
-  const ly = Math.sin(facing) * 30 + Math.sin(facing + Math.PI / 2) * 11;
-  ctx.strokeStyle = C.brown;
-  ctx.lineWidth = 6;
+  ctx.scale(1.5, 1.5);
+
+  // Lantern arm, held clear of the body, and its warm glow.
+  const lx = Math.cos(facing) * 34 + Math.cos(facing + Math.PI / 2) * 13;
+  const ly = Math.sin(facing) * 34 + Math.sin(facing + Math.PI / 2) * 13;
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(Math.cos(facing) * 6, Math.sin(facing) * 6);
   ctx.lineTo(lx, ly);
   ctx.stroke();
-  const flicker = 0.88 + Math.sin(time * 11 + f.x) * 0.06;
-  const glow = ctx.createRadialGradient(lx, ly, 3, lx, ly, 62 * flicker);
-  glow.addColorStop(0, 'rgba(255, 210, 112, 0.55)');
-  glow.addColorStop(0.5, 'rgba(233, 185, 78, 0.18)');
-  glow.addColorStop(1, 'rgba(233, 185, 78, 0)');
-  fillCircle(ctx, lx, ly, 62 * flicker, glow);
+  ctx.strokeStyle = C.creamDark;
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+  const flicker = 0.9 + Math.sin(time * 11 + f.x) * 0.08;
+  const glow = ctx.createRadialGradient(lx, ly, 3, lx, ly, 78 * flicker);
+  glow.addColorStop(0, 'rgba(255, 216, 128, 0.78)');
+  glow.addColorStop(0.45, 'rgba(240, 170, 60, 0.26)');
+  glow.addColorStop(1, 'rgba(240, 170, 60, 0)');
+  fillCircle(ctx, lx, ly, 78 * flicker, glow);
+  fillRR(ctx, lx - 7.5, ly - 8.5, 15, 17, 3.5, C.ink);
   fillRR(ctx, lx - 6, ly - 7, 12, 14, 3, C.rustDark);
-  fillCircle(ctx, lx, ly, 4.5, C.gold);
-  fillCircle(ctx, lx, ly, 2, C.cream);
+  fillCircle(ctx, lx, ly, 4.8, C.gold);
+  fillCircle(ctx, lx, ly, 2.3, C.cream);
 
-  // Body: a rust work coat over olive overalls, so he reads against grass and floorboards alike.
-  ellipse(ctx, 0, 3, 18, 15);
-  ctx.fillStyle = C.rust;
+  // The free arm, out from the shoulder so the silhouette is wider than the hat.
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-18, 5);
+  ctx.lineTo(-30, 14);
+  ctx.stroke();
+  ctx.strokeStyle = C.creamDark;
+  ctx.lineWidth = 4.5;
+  ctx.stroke();
+  fillCircle(ctx, -31, 15, 4.2, C.creamDark);
+
+  // Body: a dark rust work coat with a heavy ink edge, wider than the hat so the coat always shows.
+  ellipse(ctx, 0, 6, 24, 18);
+  ctx.fillStyle = C.rustDark;
   ctx.fill();
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 3.2;
   ctx.stroke();
-  ellipse(ctx, 0, 4, 11, 10);
-  ctx.fillStyle = C.oliveDark;
-  ctx.fill();
-  ellipse(ctx, 0, -3, 14, 9);
+
+  // Cream shirt and olive straps on the front of the body, where the brim leaves it showing.
+  ellipse(ctx, 0, 13, 11, 8);
   ctx.fillStyle = C.cream;
   ctx.fill();
   ctx.strokeStyle = C.oliveDark;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-8, -8);
-  ctx.lineTo(-5, 4);
-  ctx.moveTo(8, -8);
-  ctx.lineTo(5, 4);
-  ctx.stroke();
-  // Arms.
-  ctx.strokeStyle = C.creamDark;
-  ctx.lineWidth = 5.5;
-  ctx.beginPath();
-  ctx.moveTo(-12, 1);
-  ctx.lineTo(-18, 7);
+  ctx.moveTo(-9, 7);
+  ctx.lineTo(-4, 15);
+  ctx.moveTo(9, 7);
+  ctx.lineTo(4, 15);
   ctx.stroke();
 
-  // Straw hat.
-  fillCircle(ctx, 0, -6, 20, C.ochre);
+  // Red neckerchief, seated on the shirt so it reads against the cream, pointing the way he faces.
+  const kx = Math.cos(facing) * 9;
+  const ky = Math.sin(facing) * 9 + 15;
+  ctx.save();
+  ctx.translate(kx, ky);
+  ctx.rotate(facing);
+  ctx.beginPath();
+  ctx.moveTo(-9, -4.5);
+  ctx.lineTo(9, -4.5);
+  ctx.lineTo(0, 8.5);
+  ctx.closePath();
+  ctx.fillStyle = C.red;
+  ctx.fill();
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2.2;
-  circle(ctx, 0, -6, 20);
+  ctx.lineWidth = 1.8;
   ctx.stroke();
-  fillCircle(ctx, 0, -8, 12, C.gold);
-  ctx.strokeStyle = C.rustDark;
+  fillCircle(ctx, -1.5, 0, 1.8, C.cream);
+  ctx.restore();
+
+  // Head, peeking out past the brim toward the facing.
+  const fx = Math.cos(facing) * 18;
+  const fy = Math.sin(facing) * 18 + 3;
+  fillCircle(ctx, fx, fy, 7.8, '#e8b88f');
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.8;
+  circle(ctx, fx, fy, 7.8);
+  ctx.stroke();
+
+  // Straw hat: ochre brim, gold crown and dark band, nudged toward the head.
+  const hx = Math.cos(facing) * 3;
+  const hy = Math.sin(facing) * 3 - 7;
+  ellipse(ctx, hx, hy, 18, 13);
+  ctx.fillStyle = C.ochre;
+  ctx.fill();
+  ctx.strokeStyle = C.ink;
   ctx.lineWidth = 3;
-  circle(ctx, 0, -8, 12);
   ctx.stroke();
-  fillCircle(ctx, 0, -8, 9.5, C.ochre);
-  // Face peeking from under the brim, toward the facing.
-  const fx = Math.cos(facing) * 9;
-  const fy = Math.sin(facing) * 9 + 4;
-  fillCircle(ctx, fx, fy, 7.5, '#e8b88f');
-  fillCircle(ctx, fx + Math.cos(facing) * 3, fy + Math.sin(facing) * 3 - 2, 1.5, C.ink);
-  fillCircle(ctx, fx + Math.cos(facing) * 3 + Math.cos(facing - 1.2) * 4, fy + Math.sin(facing) * 3 + Math.sin(facing - 1.2) * 4 - 2, 1.5, C.ink);
+  ellipse(ctx, hx, hy, 13.5, 9.5);
+  ctx.strokeStyle = 'rgba(122,88,52,0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  fillCircle(ctx, hx, hy, 11, C.gold);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2.6;
+  circle(ctx, hx, hy, 11);
+  ctx.stroke();
+  ctx.strokeStyle = C.rustDark;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 8.8, 0, TAU);
+  ctx.stroke();
+  fillCircle(ctx, hx, hy, 6, C.gold);
+  fillCircle(ctx, hx - 2.2, hy - 2.2, 2.2, 'rgba(255, 248, 226, 0.75)');
+
+  // Eyes on the bit of face the brim leaves showing.
+  fillCircle(ctx, fx + Math.cos(facing) * 2.5, fy + Math.sin(facing) * 2.5 - 2, 1.7, C.ink);
+  fillCircle(ctx, fx + Math.cos(facing) * 2.5 + Math.cos(facing - 1.2) * 4.7, fy + Math.sin(facing) * 2.5 + Math.sin(facing - 1.2) * 4.7 - 2, 1.7, C.ink);
   ctx.restore();
 }
 

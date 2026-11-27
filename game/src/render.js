@@ -239,17 +239,14 @@ function drawFloor(ctx, stage, time) {
 
 /* ------------------------------------------------------------------------- props */
 
-function fireForStove(state, jet) {
-  const fires = state.hazards.list.filter((h) => h.kind === 'fire');
-  const index = jet === 'b' ? 1 : 0;
-  return fires[index] ?? null;
-}
-
-function stoveGlow(fire) {
-  if (!fire) return 0.1;
-  if (fire.phase === 'on') return 1;
-  if (fire.phase === 'warn') return 0.25 + fire.power * 0.6;
-  return 0.08;
+function stoveGlow(state, jet) {
+  let best = 0.08;
+  for (const fire of state.hazards.list) {
+    if (fire.kind !== 'fire' || fire.jet !== jet) continue;
+    const glow = fire.phase === 'on' ? 1 : fire.phase === 'warn' ? 0.25 + fire.power * 0.6 : 0.08;
+    if (glow > best) best = glow;
+  }
+  return best;
 }
 
 function drawProps(ctx, state, time) {
@@ -273,7 +270,7 @@ function drawProps(ctx, state, time) {
         drawSofa(ctx, prop.x, prop.y, prop.w, prop.h);
         break;
       case 'stove':
-        drawStove(ctx, prop.x, prop.y, prop.w, prop.h, stoveGlow(fireForStove(state, prop.jet)));
+        drawStove(ctx, prop.x, prop.y, prop.w, prop.h, stoveGlow(state, prop.jet));
         break;
       case 'fridge':
         drawFridge(ctx, prop.x, prop.y, prop.w, prop.h);
@@ -411,172 +408,158 @@ function drawKnifeHazard(ctx, h, time) {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 0.75;
-    drawKnife(ctx, h.x, h.y, h.angle, 1.15);
+    drawKnife(ctx, h.x, h.y, h.angle, 1.35);
     ctx.restore();
-    warnBadge(ctx, h.x + Math.cos(h.angle) * 34, h.y + Math.sin(h.angle) * 34 - 30, time, 0.8);
+    warnBadge(ctx, h.x + Math.cos(h.angle) * 40, h.y + Math.sin(h.angle) * 40 - 34, time, 0.8);
     return;
   }
   const dir = Math.atan2(h.vy, h.vx);
   const across = dir + Math.PI / 2;
   ctx.save();
-  ctx.strokeStyle = 'rgba(245,231,201,0.34)';
-  ctx.lineWidth = 2.5;
-  for (let i = 0; i < 3; i += 1) {
-    const back = 22 + i * 14;
-    const bx = h.x - Math.cos(dir) * back;
-    const by = h.y - Math.sin(dir) * back;
-    const spread = 4 + i * 2;
-    ctx.beginPath();
-    ctx.moveTo(bx + Math.cos(across) * spread, by + Math.sin(across) * spread);
-    ctx.lineTo(bx - Math.cos(dir) * 10 + Math.cos(across) * spread * 0.4, by - Math.sin(dir) * 10 + Math.sin(across) * spread * 0.4);
-    ctx.stroke();
+  // Long speed lines: a dark pass first so they read on the pale checker, then a bright core.
+  for (const [ink, width, length, base] of [['rgba(43,26,18,0.2)', 7, 34, 26], ['rgba(255,246,222,0.5)', 2.2, 24, 24]]) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = width;
+    for (let i = 0; i < 4; i += 1) {
+      const back = base + i * 17;
+      const bx = h.x - Math.cos(dir) * back;
+      const by = h.y - Math.sin(dir) * back;
+      const spread = (i % 2 === 0 ? 1 : -1) * (4 + i * 1.5);
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(across) * spread, by + Math.sin(across) * spread);
+      ctx.lineTo(bx - Math.cos(dir) * length + Math.cos(across) * spread * 0.4, by - Math.sin(dir) * length + Math.sin(across) * spread * 0.4);
+      ctx.stroke();
+    }
   }
-  ctx.globalAlpha = 0.22;
-  drawKnife(ctx, h.x - h.vx * 0.04, h.y - h.vy * 0.04, h.spin - 0.6, 1.1);
-  ctx.globalAlpha = 0.12;
-  drawKnife(ctx, h.x - h.vx * 0.08, h.y - h.vy * 0.08, h.spin - 1.2, 1.1);
+  ctx.globalAlpha = 0.2;
+  drawKnife(ctx, h.x - h.vx * 0.035, h.y - h.vy * 0.035, h.spin - 0.4, 1.3);
+  ctx.globalAlpha = 0.1;
+  drawKnife(ctx, h.x - h.vx * 0.07, h.y - h.vy * 0.07, h.spin - 0.8, 1.3);
   ctx.restore();
-  drawKnife(ctx, h.x, h.y, h.spin, 1.18);
+  drawKnife(ctx, h.x, h.y, h.spin, 1.45);
 }
 
-function flameTongue(ctx, x, y, len, wid, angle, color, alpha) {
+function flameTongue(ctx, x, y, len, wid, angle, color, alpha, outline = null) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.globalAlpha = alpha;
   ctx.beginPath();
   ctx.moveTo(-wid / 2, 0);
-  ctx.bezierCurveTo(-wid * 0.55, -len * 0.3, -wid * 0.3, -len * 0.74, 0, -len);
-  ctx.bezierCurveTo(wid * 0.3, -len * 0.74, wid * 0.55, -len * 0.3, wid / 2, 0);
+  ctx.bezierCurveTo(-wid * 0.58, -len * 0.3, -wid * 0.3, -len * 0.74, 0, -len);
+  ctx.bezierCurveTo(wid * 0.3, -len * 0.74, wid * 0.58, -len * 0.3, wid / 2, 0);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
+  if (outline) {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
+/** One oven jet: a short cast-iron burner erupting in three big, dark-edged tongues. */
 function drawFireJet(ctx, h, time) {
   const horizontal = h.w >= h.h;
   ctx.save();
-  const base = horizontal
-    ? ctx.createLinearGradient(0, h.y, 0, h.y + h.h)
-    : ctx.createLinearGradient(h.x, 0, h.x + h.w, 0);
-  base.addColorStop(0, '#665b4e');
-  base.addColorStop(0.45, '#40362d');
-  base.addColorStop(1, '#241c16');
-  fillRR(ctx, h.x, h.y, h.w, h.h, 6, base);
+
+  // A warm puddle of light on the floor, laid down before the flames.
+  if (h.phase === 'on' || h.phase === 'warn') {
+    const warm = h.phase === 'on' ? 0.34 : 0.12 + clamp(h.power, 0, 1) * 0.2;
+    const pool = ctx.createRadialGradient(
+      h.x + h.w / 2, h.y + h.h / 2, 4,
+      h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 1.05,
+    );
+    pool.addColorStop(0, `rgba(255,126,32,${warm})`);
+    pool.addColorStop(0.55, `rgba(198,62,16,${warm * 0.4})`);
+    pool.addColorStop(1, 'rgba(198,62,16,0)');
+    fillCircle(ctx, h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 1.05, pool);
+  }
+
+  // Cast-iron burner tray, dark enough to separate the fire from the pale checker floor.
+  const base = ctx.createLinearGradient(0, h.y, 0, h.y + h.h);
+  base.addColorStop(0, '#463a31');
+  base.addColorStop(0.5, '#241b16');
+  base.addColorStop(1, '#14100d');
+  fillRR(ctx, h.x, h.y, h.w, h.h, 7, base);
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2;
-  rr(ctx, h.x, h.y, h.w, h.h, 6);
+  ctx.lineWidth = 2.4;
+  rr(ctx, h.x, h.y, h.w, h.h, 7);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(245,225,196,0.28)';
+  ctx.lineWidth = 1.6;
+  rr(ctx, h.x + 4, h.y + 4, h.w - 8, h.h - 8, 4.5);
   ctx.stroke();
 
-  // A metal floor drain: bright long rims, three dark grooves and bolted end caps.
-  ctx.strokeStyle = 'rgba(223,228,232,0.42)';
-  ctx.lineWidth = 1.8;
-  for (const f of [0.12, 0.88]) {
-    ctx.beginPath();
-    if (horizontal) {
-      ctx.moveTo(h.x + 10, h.y + h.h * f);
-      ctx.lineTo(h.x + h.w - 10, h.y + h.h * f);
-    } else {
-      ctx.moveTo(h.x + h.w * f, h.y + 10);
-      ctx.lineTo(h.x + h.w * f, h.y + h.h - 10);
-    }
-    ctx.stroke();
-  }
-  ctx.strokeStyle = 'rgba(14,9,6,0.62)';
-  ctx.lineWidth = 2.2;
-  for (const f of [0.3, 0.5, 0.7]) {
-    ctx.beginPath();
-    if (horizontal) {
-      ctx.moveTo(h.x + 12, h.y + h.h * f);
-      ctx.lineTo(h.x + h.w - 12, h.y + h.h * f);
-    } else {
-      ctx.moveTo(h.x + h.w * f, h.y + 12);
-      ctx.lineTo(h.x + h.w * f, h.y + h.h - 12);
-    }
-    ctx.stroke();
-  }
-  const rivets = 4;
-  for (let i = 0; i < rivets; i += 1) {
-    const f = i < 2 ? 0.035 + i * 0.035 : 0.895 + (i - 2) * 0.035;
-    const rx = horizontal ? h.x + h.w * f : h.x + h.w / 2;
-    const ry = horizontal ? h.y + h.h / 2 : h.y + h.h * f;
-    fillCircle(ctx, rx, ry, 2.1, 'rgba(223,228,232,0.55)');
+  // The hot slot the flames come out of.
+  const slotY = h.y + h.h * 0.24;
+  const slotH = h.h * 0.52;
+  const lit = h.phase === 'on' ? 1 : h.phase === 'warn' ? 0.3 + clamp(h.power, 0, 1) * 0.55 : 0.14;
+  fillRR(ctx, h.x + 7, slotY, h.w - 14, slotH, 4, `rgba(86,24,8,${0.55 + lit * 0.35})`);
+  ctx.save();
+  ctx.globalAlpha = lit;
+  fillRR(ctx, h.x + 9, slotY + 2, h.w - 18, slotH - 4, 3, '#c8461a');
+  fillRR(ctx, h.x + 12, slotY + slotH * 0.4, h.w - 24, slotH * 0.42, 2, '#f08a28');
+  ctx.restore();
+
+  // Bolted corners.
+  for (const [fx, fy] of [[0.06, 0.16], [0.94, 0.16], [0.06, 0.86], [0.94, 0.86]]) {
+    fillCircle(ctx, h.x + h.w * fx, h.y + h.h * fy, 1.8, 'rgba(223,228,232,0.5)');
   }
 
   if (h.phase === 'on') {
     ctx.save();
-    // Flames leap out of the grate; only their bases stay inside it.
+    // Flames leap well beyond the tray; only their bases stay inside its slot.
     ctx.beginPath();
-    if (horizontal) ctx.rect(h.x - 10, h.y - 80, h.w + 20, h.h + 80);
-    else ctx.rect(h.x - 80, h.y - 10, h.w + 160, h.h + 20);
+    if (horizontal) ctx.rect(h.x - 26, h.y - 132, h.w + 52, h.h + 136);
+    else ctx.rect(h.x - 132, h.y - 26, h.w + 136, h.h + 52);
     ctx.clip();
     if (horizontal) {
-      const count = Math.max(8, Math.round(h.w / 32));
+      const count = Math.max(3, Math.round(h.w / 34));
       for (let i = 0; i < count; i += 1) {
         const f = (i + 0.5) / count;
-        const bx = h.x + f * h.w + Math.sin(time * 13 + i * 1.7) * 3;
-        const by = h.y + 4;
-        const len = h.h * (0.72 + 0.42 * Math.sin(time * 21 + i * 2.7)) + 8;
-        const wid = Math.max(14, (h.w / count) * (1.25 + 0.25 * Math.sin(i * 1.7)));
-        const tilt = Math.sin(time * 15 + i * 1.9) * 0.18;
-        flameTongue(ctx, bx, by, len, wid, tilt, 'rgba(194,80,30,0.95)', 0.95);
-        flameTongue(ctx, bx, by, len * 0.68, wid * 0.58, tilt, 'rgba(249,190,70,0.95)', 0.95);
-        flameTongue(ctx, bx, by, len * 0.36, wid * 0.28, tilt, 'rgba(255,247,214,0.95)', 0.9);
+        const bx = h.x + f * h.w + Math.sin(time * 13 + i * 1.7) * 4;
+        const by = h.y + h.h * 0.44;
+        const len = h.h * (1.55 + 0.42 * Math.sin(time * 19 + i * 2.7)) + 22;
+        const wid = Math.max(24, (h.w / count) * (1.3 + 0.22 * Math.sin(i * 1.7)));
+        const tilt = Math.sin(time * 15 + i * 1.9) * 0.16;
+        flameTongue(ctx, bx, by, len, wid, tilt, 'rgba(92,24,9,0.98)', 1, 'rgba(30,13,7,0.6)');
+        flameTongue(ctx, bx, by, len * 0.78, wid * 0.66, tilt, 'rgba(198,56,14,0.98)', 1);
+        flameTongue(ctx, bx, by, len * 0.55, wid * 0.42, tilt, 'rgba(246,142,30,0.98)', 1);
+        flameTongue(ctx, bx, by, len * 0.3, wid * 0.2, tilt, 'rgba(255,231,151,0.96)', 0.96);
       }
     } else {
-      const count = Math.max(10, Math.round(h.h / 28));
+      const count = Math.max(3, Math.round(h.h / 34));
       for (let i = 0; i < count; i += 1) {
         const f = (i + 0.5) / count;
-        const by = h.y + f * h.h + Math.sin(time * 12 + i * 1.6) * 3;
-        const bx = h.x + h.w / 2;
-        const len = h.w * (0.7 + 0.4 * Math.sin(time * 19 + i * 2.3)) + 7;
-        const wid = Math.max(14, (h.h / count) * (1.25 + 0.25 * Math.sin(i * 1.9)));
-        const side = i % 2 === 0 ? -1 : 1;
-        const tilt = side * (Math.PI / 2) + Math.sin(time * 16 + i) * 0.18;
-        flameTongue(ctx, bx, by, len, wid, tilt, 'rgba(194,80,30,0.95)', 0.95);
-        flameTongue(ctx, bx, by, len * 0.68, wid * 0.58, tilt, 'rgba(249,190,70,0.95)', 0.95);
-        flameTongue(ctx, bx, by, len * 0.36, wid * 0.28, tilt, 'rgba(255,247,214,0.95)', 0.9);
+        const by = h.y + f * h.h + Math.sin(time * 12 + i * 1.6) * 4;
+        const bx = h.x + h.w * 0.44;
+        const len = h.w * (1.5 + 0.4 * Math.sin(time * 18 + i * 2.3)) + 20;
+        const wid = Math.max(24, (h.h / count) * (1.3 + 0.22 * Math.sin(i * 1.9)));
+        const tilt = -Math.PI / 2 + Math.sin(time * 16 + i) * 0.16;
+        flameTongue(ctx, bx, by, len, wid, tilt, 'rgba(92,24,9,0.98)', 1, 'rgba(30,13,7,0.6)');
+        flameTongue(ctx, bx, by, len * 0.78, wid * 0.66, tilt, 'rgba(198,56,14,0.98)', 1);
+        flameTongue(ctx, bx, by, len * 0.55, wid * 0.42, tilt, 'rgba(246,142,30,0.98)', 1);
+        flameTongue(ctx, bx, by, len * 0.3, wid * 0.2, tilt, 'rgba(255,231,151,0.96)', 0.96);
       }
     }
     ctx.restore();
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const halo = ctx.createRadialGradient(
-      h.x + h.w / 2, h.y + h.h / 2, 4,
-      h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 0.55,
-    );
-    halo.addColorStop(0, 'rgba(249,190,70,0.5)');
-    halo.addColorStop(1, 'rgba(249,190,70,0)');
-    fillCircle(ctx, h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 0.55, halo);
-    ctx.restore();
   } else if (h.phase === 'warn') {
     const p = clamp(h.power, 0, 1);
-    ctx.save();
-    ctx.beginPath();
-    rr(ctx, h.x, h.y, h.w, h.h, 6);
-    ctx.clip();
-    const glow = ctx.createRadialGradient(
-      h.x + h.w / 2, h.y + h.h / 2, 2,
-      h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 0.45,
-    );
-    glow.addColorStop(0, `rgba(249,190,70,${0.15 + p * 0.65})`);
-    glow.addColorStop(0.6, `rgba(194,80,30,${0.1 + p * 0.35})`);
-    glow.addColorStop(1, 'rgba(194,80,30,0)');
-    fillCircle(ctx, h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) * 0.45, glow);
-    ctx.restore();
-    ctx.strokeStyle = `rgba(249,190,70,${0.35 + p * 0.5})`;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = `rgba(255,176,64,${0.45 + p * 0.45})`;
+    ctx.lineWidth = 3;
     ctx.setLineDash([9, 7]);
     ctx.lineDashOffset = -time * 40;
-    rr(ctx, h.x - 3, h.y - 3, h.w + 6, h.h + 6, 7);
+    rr(ctx, h.x - 5, h.y - 5, h.w + 10, h.h + 10, 9);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.lineDashOffset = 0;
-  } else {
+    // A thin licking flame at the slot hints at what is coming.
     ctx.save();
-    ctx.globalAlpha = 0.5;
-    fillRR(ctx, h.x + 4, h.y + 4, h.w - 8, h.h - 8, 4, 'rgba(194,80,30,0.35)');
+    ctx.globalAlpha = 0.35 + p * 0.55;
+    const c = h.x + h.w / 2;
+    flameTongue(ctx, c, h.y + h.h * 0.4, h.h * (0.5 + p * 0.5) + 8, 18, 0, 'rgba(246,142,30,0.9)', 1);
     ctx.restore();
   }
   ctx.restore();
@@ -607,13 +590,13 @@ function drawVision(ctx, state, time) {
   for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
   ctx.closePath();
   const grad = ctx.createRadialGradient(f.x, f.y, 12, f.x, f.y, f.visionRange);
-  grad.addColorStop(0, `rgba(${tint},${chase ? 0.36 : 0.24})`);
-  grad.addColorStop(0.65, `rgba(${tint},${chase ? 0.18 : 0.1})`);
+  grad.addColorStop(0, `rgba(${tint},${chase ? 0.36 : 0.3})`);
+  grad.addColorStop(0.65, `rgba(${tint},${chase ? 0.18 : 0.15})`);
   grad.addColorStop(1, `rgba(${tint},0)`);
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = `rgba(${tint},${chase ? 0.55 : 0.3})`;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = `rgba(${tint},${chase ? 0.55 : 0.42})`;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   if (chase) {
     ctx.globalAlpha = 0.25 + 0.15 * Math.sin(time * 8);

@@ -34,6 +34,7 @@ export function createHazards(stage) {
         offset: fire.offset,
         warn: fire.warn,
         onTime: fire.on,
+        jet: fire.jet ?? null,
         phase: 'idle',
         power: 0,
         lastPhase: 'idle',

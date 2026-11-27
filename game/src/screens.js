@@ -1,7 +1,7 @@
 // Title, pause and the two end screens. These paint over the whole 1280x720 frame: autumn skies,
 // a big readable logo, the controls, and score breakdowns you can read from across the room.
 import {
-  C, drawPumpkin, drawTurkey, drawHayBale, drawCornIcon, fillRR, rr, fillCircle, ellipse, shadow,
+  C, drawPumpkin, drawTurkey, drawHayBale, drawCornIcon, fillRR, rr, fillCircle, circle, ellipse, shadow,
 } from './art.js';
 
 export function formatTime(seconds) {
@@ -170,19 +170,25 @@ export function drawTitle(ctx, time, best, muted) {
   ctx.translate(640, 196);
   ctx.font = '900 104px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.lineWidth = 12;
+  // A tight keyline and a 3px drop keep the logo crisp when the sheet is shown at 256 px wide.
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 10;
   ctx.strokeStyle = C.ink;
-  ctx.strokeText('THE UNSTUFFED', 6, 8);
+  ctx.strokeText('THE UNSTUFFED', 3, 4);
+  ctx.fillStyle = C.rustDark;
+  ctx.fillText('THE UNSTUFFED', 3, 4);
   ctx.strokeText('THE UNSTUFFED', 0, 0);
-  ctx.fillStyle = C.rust;
-  ctx.fillText('THE UNSTUFFED', 6, 8);
   ctx.fillStyle = C.cream;
   ctx.fillText('THE UNSTUFFED', 0, 0);
   ctx.restore();
 
-  ctx.font = 'italic 22px Georgia, serif';
+  // Tagline: bigger, darker and haloed so it survives the thumbnail.
+  ctx.font = 'italic 900 35px Georgia, serif';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(250, 238, 210, 0.92)';
+  ctx.strokeText('One turkey. Three rooms. Dinner is coming.', 640, 256);
   ctx.fillStyle = C.deep;
-  ctx.fillText('One turkey. Three rooms. Dinner is coming.', 640, 250);
+  ctx.fillText('One turkey. Three rooms. Dinner is coming.', 640, 256);
 
   // Best score and mute state.
   fillRR(ctx, 1046, 26, 214, 40, 10, 'rgba(43,26,18,0.55)');
@@ -276,13 +282,6 @@ function endBackdrop(ctx, escaped, time) {
     ctx.fillRect(0, 660, 1280, 60);
     fence(ctx, 600);
     barn(ctx, 940, 380, 190, 190);
-    // The back door, open onto the morning.
-    fillRR(ctx, 170, 300, 190, 300, 8, C.woodDark);
-    fillRR(ctx, 186, 316, 158, 284, 5, '#f7e8c6');
-    const glow = ctx.createRadialGradient(265, 458, 20, 265, 458, 170);
-    glow.addColorStop(0, 'rgba(255, 246, 218, 0.95)');
-    glow.addColorStop(1, 'rgba(255, 246, 218, 0)');
-    fillCircle(ctx, 265, 458, 170, glow);
     drawConfetti(ctx, time);
     leaves(ctx, time, 12, C.olive);
   } else {
@@ -319,6 +318,122 @@ function endBackdrop(ctx, escaped, time) {
   ctx.fillRect(0, 0, 1280, 720);
 }
 
+/** The back door, swung open onto the dawn — clear of the card, with light spilling out. */
+function drawBackDoor(ctx) {
+  const x = 44;
+  const y = 292;
+  const w = 208;
+  const h = 332;
+  const ix = x + 15;
+  const iy = y + 15;
+  const iw = w - 30;
+  const ih = h - 30;
+
+  // Dawn light spilling out of the open doorway onto the floor.
+  const cx = ix + iw * 0.55;
+  const cy = iy + ih * 0.6;
+  const spill = ctx.createRadialGradient(cx, cy, 20, cx, cy, 330);
+  spill.addColorStop(0, 'rgba(255, 241, 200, 0.55)');
+  spill.addColorStop(0.5, 'rgba(255, 216, 140, 0.2)');
+  spill.addColorStop(1, 'rgba(255, 216, 140, 0)');
+  fillCircle(ctx, cx, cy, 330, spill);
+
+  // Frame.
+  fillRR(ctx, x, y, w, h, 10, C.woodDark);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 4;
+  rr(ctx, x, y, w, h, 10);
+  ctx.stroke();
+
+  // The morning beyond: sky, sun, two hills and the track out.
+  ctx.save();
+  rr(ctx, ix, iy, iw, ih, 5);
+  ctx.clip();
+  const dawn = ctx.createLinearGradient(0, iy, 0, iy + ih);
+  dawn.addColorStop(0, '#fff2cd');
+  dawn.addColorStop(0.4, '#f9cf82');
+  dawn.addColorStop(0.74, '#e7a24b');
+  dawn.addColorStop(1, '#c67c31');
+  ctx.fillStyle = dawn;
+  ctx.fillRect(ix, iy, iw, ih);
+  fillCircle(ctx, ix + iw * 0.66, iy + ih * 0.28, 28, 'rgba(255, 252, 236, 0.95)');
+  ctx.fillStyle = '#a39a5d';
+  ctx.beginPath();
+  ctx.moveTo(ix, iy + ih * 0.66);
+  ctx.quadraticCurveTo(ix + iw * 0.3, iy + ih * 0.54, ix + iw * 0.62, iy + ih * 0.68);
+  ctx.quadraticCurveTo(ix + iw * 0.84, iy + ih * 0.76, ix + iw, iy + ih * 0.64);
+  ctx.lineTo(ix + iw, iy + ih);
+  ctx.lineTo(ix, iy + ih);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#7d833f';
+  ctx.beginPath();
+  ctx.moveTo(ix, iy + ih * 0.82);
+  ctx.quadraticCurveTo(ix + iw * 0.36, iy + ih * 0.7, ix + iw * 0.7, iy + ih * 0.84);
+  ctx.quadraticCurveTo(ix + iw * 0.9, iy + ih * 0.9, ix + iw, iy + ih * 0.8);
+  ctx.lineTo(ix + iw, iy + ih);
+  ctx.lineTo(ix, iy + ih);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(250, 226, 168, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(ix + iw * 0.42, iy + ih);
+  ctx.lineTo(ix + iw * 0.52, iy + ih * 0.8);
+  ctx.lineTo(ix + iw * 0.62, iy + ih * 0.8);
+  ctx.lineTo(ix + iw * 0.72, iy + ih);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Inner frame highlight.
+  ctx.strokeStyle = 'rgba(255, 246, 219, 0.7)';
+  ctx.lineWidth = 2;
+  rr(ctx, ix, iy, iw, ih, 5);
+  ctx.stroke();
+
+  // The door leaf, swung open into the opening, with panels and a brass knob.
+  const lw = 56;
+  ctx.beginPath();
+  ctx.moveTo(ix, iy);
+  ctx.lineTo(ix + lw, iy + 13);
+  ctx.lineTo(ix + lw, iy + ih - 8);
+  ctx.lineTo(ix, iy + ih);
+  ctx.closePath();
+  ctx.fillStyle = '#6b4a2f';
+  ctx.fill();
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(30, 17, 10, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ix + 10, iy + 16);
+  ctx.lineTo(ix + lw - 10, iy + 26);
+  ctx.lineTo(ix + lw - 10, iy + ih * 0.46);
+  ctx.lineTo(ix + 10, iy + ih * 0.44);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(ix + 10, iy + ih * 0.53);
+  ctx.lineTo(ix + lw - 10, iy + ih * 0.54);
+  ctx.lineTo(ix + lw - 10, iy + ih - 26);
+  ctx.lineTo(ix + 10, iy + ih - 22);
+  ctx.closePath();
+  ctx.stroke();
+  fillCircle(ctx, ix + lw - 12, iy + ih * 0.52, 4.4, C.gold);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.4;
+  circle(ctx, ix + lw - 12, iy + ih * 0.52, 4.4);
+  ctx.stroke();
+
+  // Threshold step.
+  fillRR(ctx, x + 2, y + h - 12, w - 4, 12, 4, '#9c6b3c');
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2;
+  rr(ctx, x + 2, y + h - 12, w - 4, 12, 4);
+  ctx.stroke();
+}
+
 function statColumn(ctx, x, label, value, icon) {
   ctx.textAlign = 'center';
   ctx.fillStyle = C.ochre;
@@ -332,15 +447,15 @@ function statColumn(ctx, x, label, value, icon) {
 }
 
 function panelAndTitle(ctx, title, color, subtitle) {
-  shadow(ctx, 640, 632, 360, 20);
-  fillRR(ctx, 292, 126, 696, 496, 22, C.cream);
+  shadow(ctx, 640, 650, 360, 20);
+  fillRR(ctx, 292, 126, 696, 516, 22, C.cream);
   ctx.strokeStyle = C.ink;
   ctx.lineWidth = 5;
-  rr(ctx, 292, 126, 696, 496, 22);
+  rr(ctx, 292, 126, 696, 516, 22);
   ctx.stroke();
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
-  rr(ctx, 304, 138, 672, 472, 16);
+  rr(ctx, 304, 138, 672, 490, 16);
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
@@ -380,6 +495,7 @@ function promptAndBest(ctx, time, best) {
 
 export function drawEscaped(ctx, state, time, best) {
   endBackdrop(ctx, true, time);
+  drawBackDoor(ctx);
   panelAndTitle(ctx, 'ESCAPED!', C.oliveDark, 'Out the back door and into the morning.');
   ctx.textAlign = 'center';
   ctx.fillStyle = C.ochre;

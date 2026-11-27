@@ -125,9 +125,11 @@ export const STAGES = [
       [200, 200], [420, 300], [600, 600], [800, 420], [1040, 420],
       [1000, 250], [880, 180], [600, 180],
     ],
+    // Three short jets in front of the left oven: a telegraphed gauntlet rather than one long beam.
     fires: [
-      { x: 170, y: 474, w: 620, h: 30, period: 3.8, offset: 0.0, warn: 0.95, on: 0.8 },
-      { x: 764, y: 204, w: 30, h: 420, period: 3.8, offset: 1.9, warn: 0.95, on: 0.8 },
+      { x: 176, y: 470, w: 100, h: 36, period: 3.8, offset: 0.0, warn: 0.9, on: 1.0, jet: 'a' },
+      { x: 342, y: 470, w: 100, h: 36, period: 3.8, offset: 0.32, warn: 0.9, on: 1.0, jet: 'a' },
+      { x: 508, y: 470, w: 100, h: 36, period: 3.8, offset: 0.64, warn: 0.9, on: 1.0, jet: 'a' },
     ],
     knives: { every: [1.5, 2.4], speed: [520, 610], warn: 0.75 },
     decor: {

@@ -2,7 +2,7 @@
   {
     "name": "1-farmyard.jpg",
     "query": "?shot=farmyard&seed=7",
-    "shows": "The cover: stage 1, The Farmyard. The turkey runs the lane past hay bales and corn while a pumpkin rolls down; the farmer is mid-chase with a red lantern cone and a '!' bubble. HUD shows 3 hearts, 1470 score and the stage name."
+    "shows": "The cover: stage 1, The Farmyard. The turkey dashes right toward the open gate, dust at its feet, while the farmer chases from behind-left with a red lantern cone raking over its tail and a '!' bubble; a pumpkin rolls down the right lane past a warning marker, with hay bales, corn and crates around. HUD shows 3 hearts, 1470 score and the stage name."
   },
   {
     "name": "2-title.jpg",
@@ -12,11 +12,11 @@
   {
     "name": "3-kitchen.jpg",
     "query": "?shot=kitchen&seed=7",
-    "shows": "Stage 3, The Kitchen. The turkey hops clear of a roaring oven fire jet while a carving knife streaks past; checkered floor, counters to duck behind, the back door, and a HUD with 2 hearts and 3120 score."
+    "shows": "Stage 3, The Kitchen. The left oven stands open with three fire jets erupting across the turkey's path, embers in the air; a long carving knife streaks over the hopping turkey with a motion trail, the second farmer's lantern cone sweeps the checker, and the HUD shows 2 hearts and 3120 score with the EXIT back door at the right."
   },
   {
     "name": "4-escaped.jpg",
     "query": "?shot=escaped&seed=7",
-    "shows": "The escaped end screen: 'ESCAPED!', the final score 5340, corn, time and hearts, the time and heart bonuses, the best score, and the 'R TO RUN AGAIN' restart prompt."
+    "shows": "The escaped end screen: the open back door with dawn light at the left, the 'ESCAPED!' card with the final score 5340, corn, time and hearts, the time and heart bonuses, the best score, and the 'R TO RUN AGAIN' restart prompt."
   }
 ]
