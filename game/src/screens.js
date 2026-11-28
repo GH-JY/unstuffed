@@ -112,6 +112,69 @@ function leaves(ctx, time, count, tint) {
   ctx.globalAlpha = 1;
 }
 
+/* ------------------------------------------------------------------------- grades */
+
+/** S/A/B/C from the score and how deep the run got: a quick, readable verdict beside the score. */
+export function gradeFor(state) {
+  const index = state.escaped ? 2 : state.stageIndex;
+  const cut = index >= 2 ? [6000, 4400, 2800] : index === 1 ? [4200, 3000, 1800] : [2600, 1800, 1000];
+  if (state.score >= cut[0]) return 'S';
+  if (state.score >= cut[1]) return 'A';
+  if (state.score >= cut[2]) return 'B';
+  return 'C';
+}
+
+function gradeBadge(ctx, x, y, grade) {
+  const color = grade === 'S' ? C.gold : grade === 'A' ? C.olive : grade === 'B' ? C.ochre : C.brown;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.06);
+  fillCircle(ctx, 0, 0, 44, C.cream);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 4;
+  circle(ctx, 0, 0, 44);
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 6;
+  circle(ctx, 0, 0, 34);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.font = '900 50px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(grade, 0, 3);
+  ctx.restore();
+}
+
+function newBestStamp(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.12);
+  fillRR(ctx, -72, -26, 144, 52, 10, C.gold);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 3;
+  rr(ctx, -72, -26, 144, 52, 10);
+  ctx.stroke();
+  ctx.strokeStyle = C.rustDark;
+  ctx.lineWidth = 2;
+  rr(ctx, -64, -18, 128, 36, 7);
+  ctx.stroke();
+  ctx.fillStyle = C.ink;
+  ctx.font = '900 20px Verdana, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NEW BEST', 0, 2);
+  ctx.restore();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+}
+
+function drawEndBadges(ctx, state) {
+  gradeBadge(ctx, 846, 330, gradeFor(state));
+  if (state.newBest) newBestStamp(ctx, 452, 332);
+  ctx.textAlign = 'center';
+}
+
 /* ------------------------------------------------------------------------- title */
 
 function titleBackdrop(ctx, time) {
@@ -475,7 +538,7 @@ function panelAndTitle(ctx, title, color, subtitle) {
   ctx.stroke();
 }
 
-function promptAndBest(ctx, time, best) {
+function promptAndBest(ctx, time, state, best) {
   const blink = 0.6 + 0.4 * Math.sin(time * 3.4);
   ctx.globalAlpha = blink;
   ctx.textAlign = 'center';
@@ -485,11 +548,10 @@ function promptAndBest(ctx, time, best) {
   ctx.globalAlpha = 1;
   ctx.fillStyle = C.brown;
   ctx.font = '700 13px Verdana, sans-serif';
-  ctx.fillText('or press SPACE', 640, 578);
-  ctx.textAlign = 'center';
+  ctx.fillText('or press SPACE', 640, 576);
   ctx.fillStyle = C.rustDark;
   ctx.font = '800 15px Verdana, sans-serif';
-  ctx.fillText(best > 0 ? `BEST SCORE ${best}` : 'YOUR FIRST RUN IS THE START OF SOMETHING', 640, 608);
+  ctx.fillText('RUN AGAIN TO BEAT ' + Math.max(best, state.score), 640, 606);
   ctx.textAlign = 'left';
 }
 
@@ -504,6 +566,7 @@ export function drawEscaped(ctx, state, time, best) {
   ctx.fillStyle = C.deep;
   ctx.font = '900 64px Georgia, serif';
   ctx.fillText(String(state.score), 640, 368);
+  drawEndBadges(ctx, state);
   statColumn(ctx, 420, 'CORN', `${state.cornCount}`, (x) => {
     drawCornIcon(ctx, x - 34, 440, 24);
   });
@@ -513,7 +576,7 @@ export function drawEscaped(ctx, state, time, best) {
   ctx.fillStyle = C.oliveDark;
   ctx.font = '800 16px Verdana, sans-serif';
   ctx.fillText(`TIME BONUS +${state.timeBonus}     HEART BONUS +${state.heartBonus}`, 640, 492);
-  promptAndBest(ctx, time, best);
+  promptAndBest(ctx, time, state, best);
   ctx.textAlign = 'left';
 }
 
@@ -530,6 +593,7 @@ export function drawCaught(ctx, state, time, best) {
   ctx.fillStyle = C.deep;
   ctx.font = '900 64px Georgia, serif';
   ctx.fillText(String(state.score), 640, 368);
+  drawEndBadges(ctx, state);
   statColumn(ctx, 420, 'CORN', `${state.cornCount}`);
   statColumn(ctx, 640, 'TIME', formatTime(state.time));
   statColumn(ctx, 860, 'STAGE', `${state.stageIndex + 1} / 3`);
@@ -537,6 +601,6 @@ export function drawCaught(ctx, state, time, best) {
   ctx.fillStyle = C.rustDark;
   ctx.font = 'italic 17px Georgia, serif';
   ctx.fillText('The oven is already warm.', 640, 492);
-  promptAndBest(ctx, time, best);
+  promptAndBest(ctx, time, state, best);
   ctx.textAlign = 'left';
 }

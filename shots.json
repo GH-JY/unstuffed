@@ -12,11 +12,11 @@
   {
     "name": "3-kitchen.jpg",
     "query": "?shot=kitchen&seed=7",
-    "shows": "Stage 3, The Kitchen. The turkey is mid-hop over the clear checker just past the leftmost oven jet — legs tucked, dust under its shadow — with the jet's flames licking up behind its fanned tail and clear floor in front of its beak. A long, slender carving knife with a dark riveted handle streaks past above the tail on a rising diagonal, its speed ghosts and lines trailing left. All three jets are lit, the second farmer's lantern cone sweeps the checker, and the HUD shows 2 hearts and 3120 score with the EXIT back door at the right."
+    "shows": "Stage 3, The Kitchen, mid-search. The turkey has ducked behind the first counter and pokes its head out — wide eyes and a sweat bead — while the second farmer stands close with a gold question-mark bubble, a slow dashed amber search cone washing over the counter, and a dashed boot-print trail running back to a pulsing last-seen ring. Behind them all three oven jets roar, a slender carving knife streaks across the checker, and the HUD shows 2 hearts, 3120 score and the stage name."
   },
   {
     "name": "4-escaped.jpg",
     "query": "?shot=escaped&seed=7",
-    "shows": "The escaped end screen: the open back door with dawn light at the left, the 'ESCAPED!' card with the final score 5340, corn, time and hearts, the time and heart bonuses, the best score, and the 'R TO RUN AGAIN' restart prompt."
+    "shows": "The escaped end screen: the open back door with dawn light at the left, the ESCAPED! card with the final score 6240, an S grade medallion beside it, a gold NEW BEST stamp, corn, time and hearts, the time and heart bonuses, and the restart prompt with RUN AGAIN TO BEAT 6240."
   }
 ]

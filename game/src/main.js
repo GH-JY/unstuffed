@@ -89,6 +89,7 @@ function boot() {
   function finishRun(kind) {
     mode = kind;
     const record = saveBest();
+    world.state.newBest = record;
     audio.setMuted(muted);
     if (kind === 'caught') {
       audio.lose();

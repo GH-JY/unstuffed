@@ -104,6 +104,7 @@ export function createWorld() {
     heartBonus: 0,
     prompt: '',
     nearHide: null,
+    newBest: false,
   };
   let rng = createRandom(1);
 
@@ -142,6 +143,7 @@ export function createWorld() {
     state.timeBonus = 0;
     state.heartBonus = 0;
     state.shake = 0;
+    state.newBest = false;
     state.flash = 0;
     state.particles.length = 0;
     startStage(0);
@@ -331,6 +333,7 @@ export function createWorld() {
       rects: stage.occluders,
       route: stage.route,
       hides: stage.hides,
+      exit: { x: stage.exitX, y: stage.exitY },
       move(f, dx, dy) {
         moveEntity(f, dx, dy, state.props);
       },
@@ -347,6 +350,16 @@ export function createWorld() {
         events.sounds.add('flush');
       }
     }
+    // Peeking: tucked into a hide spot while the farmer searches close by, the bird pokes its
+    // head out and watches the lantern pass. Purely visual, but it makes hiding read as a choice.
+    const peekSpot = t.hideSpot;
+    t.peeking = Boolean(
+      t.hidden &&
+      peekSpot &&
+      (state.farmer.state === STATE.SEARCH || state.farmer.state === STATE.SUSPICIOUS) &&
+      Math.hypot(state.farmer.x - peekSpot.peekX, state.farmer.y - peekSpot.peekY) < 320
+    );
+
     if (!t.hidden && state.farmer.state === STATE.CHASE) {
       const d = Math.hypot(state.farmer.x - t.x, state.farmer.y - t.y);
       if (d < PLAYER.catchRadius + 6) {

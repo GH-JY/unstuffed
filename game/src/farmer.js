@@ -25,6 +25,9 @@ export function createFarmer(stage, x, y, facing) {
     target: null,
     searchOrigin: null,
     searchT: 0,
+    searchTrail: [],
+    trailT: 0,
+    cornering: false,
     checkSpot: null,
     checkedSpot: false,
     flushSpot: null,
@@ -155,6 +158,9 @@ function enterSearch(f, x, y, duration) {
   f.checkSpot = null;
   f.flushSpot = null;
   f.flushing = false;
+  f.searchTrail = [{ x, y, age: 0 }];
+  f.trailT = 0;
+  f.cornering = false;
 }
 
 function nearestWaypoint(f, route) {
@@ -180,6 +186,18 @@ export function updateFarmer(f, turkey, dt, ctx) {
   if (f.bubbleT === 0) f.bubble = '';
   f.spottedT = Math.max(0, f.spottedT - dt);
   f.flushPause = Math.max(0, f.flushPause - dt);
+  f.cornering = false;
+  f.trailT += dt;
+  for (const step of f.searchTrail) step.age += dt;
+  while (f.searchTrail.length > 0 && f.searchTrail[0].age > 3.4) f.searchTrail.shift();
+  if (f.state === STATE.SEARCH && f.trailT > 0.16) {
+    f.trailT = 0;
+    const last = f.searchTrail[f.searchTrail.length - 1];
+    if (!last || Math.hypot(f.x - last.x, f.y - last.y) > 10) {
+      f.searchTrail.push({ x: f.x, y: f.y, age: 0 });
+      if (f.searchTrail.length > 46) f.searchTrail.shift();
+    }
+  }
 
   const dist = Math.hypot(turkey.x - f.x, turkey.y - f.y);
   const sees = canSee(f, turkey, ctx.rects);
@@ -198,6 +216,8 @@ export function updateFarmer(f, turkey, dt, ctx) {
     if (f.spotT >= f.reaction) {
       f.state = STATE.CHASE;
       f.spotT = 0;
+      f.searchOrigin = null;
+      f.searchTrail = [];
       setBubble(f, '!', 1.1);
       out.spotted = true;
     }
@@ -238,9 +258,13 @@ export function updateFarmer(f, turkey, dt, ctx) {
       }
     }
     if (f.state === STATE.CHASE && f.target) {
+      // Cornering: if the bird is pinned between him and the way out, he cuts toward the exit
+      // side of it rather than running straight at it, so the last stretch has to be earned.
+      const aim = sees && ctx.exit ? cornerTarget(f, turkey, ctx.exit) : { x: f.target.x, y: f.target.y, cornering: false };
+      f.cornering = aim.cornering;
       speed = f.chaseSpeed;
-      moveX = f.target.x - f.x;
-      moveY = f.target.y - f.y;
+      moveX = aim.x - f.x;
+      moveY = aim.y - f.y;
       f.facing = approachAngle(f.facing, Math.atan2(moveY, moveX), FARMER.turnRate * dt);
     }
   } else if (f.state === STATE.SUSPICIOUS) {
@@ -253,76 +277,10 @@ export function updateFarmer(f, turkey, dt, ctx) {
       enterSearch(f, spot.x, spot.y, f.searchTime);
     }
   } else if (f.state === STATE.SEARCH) {
-    f.searchT -= dt;
-    if (f.flushSpot) {
-      // He watched the turkey duck behind this prop: walk over and flush it out.
-      const spot = f.flushSpot;
-      const d = Math.hypot(spot.peekX - f.x, spot.peekY - f.y);
-      if (d > 26) {
-        speed = f.chaseSpeed * 0.9;
-        moveX = spot.peekX - f.x;
-        moveY = spot.peekY - f.y;
-        f.facing = approachAngle(f.facing, Math.atan2(moveY, moveX), FARMER.turnRate * dt);
-      } else if (!f.flushing) {
-        f.flushing = true;
-        f.flushPause = FARMER.flushPause;
-        setBubble(f, '!', 1.0);
-      } else if (f.flushPause <= 0) {
-        out.flushed = true;
-        out.flushedSpot = spot;
-        f.flushSpot = null;
-        f.flushing = false;
-        f.target = { x: spot.peekX, y: spot.peekY };
-        f.searchT = Math.max(f.searchT, 1.4);
-        setBubble(f, '!', 0.9);
-      }
-      f.searchT = Math.max(f.searchT, 1.2);
-    } else if (f.target && Math.hypot(f.target.x - f.x, f.target.y - f.y) > 16 && f.searchT > 0.4) {
-      speed = f.patrolSpeed * 1.5;
-      moveX = f.target.x - f.x;
-      moveY = f.target.y - f.y;
-      f.facing = approachAngle(f.facing, Math.atan2(moveY, moveX), FARMER.turnRate * dt);
-    } else {
-      // Sweep the area: face around slowly, drifting a little, and poke one nearby hiding place.
-      f.sweep += dt * 1.5;
-      const want = (f.target ? Math.atan2(f.target.y - f.y, f.target.x - f.x) : f.facing) + Math.sin(f.sweep * 2.2) * 1.0;
-      f.facing = approachAngle(f.facing, want, 2.6 * dt);
-      if (!f.checkSpot && !f.checkedSpot) {
-        let best = null;
-        let bestD = 150;
-        for (const spot of ctx.hides) {
-          const d = Math.hypot(spot.peekX - f.x, spot.peekY - f.y);
-          if (d < bestD) {
-            bestD = d;
-            best = spot;
-          }
-        }
-        if (best) {
-          f.checkSpot = best;
-          f.checkedSpot = true;
-        }
-      }
-      if (f.checkSpot) {
-        const d = Math.hypot(f.checkSpot.peekX - f.x, f.checkSpot.peekY - f.y);
-        if (d > 26) {
-          speed = f.patrolSpeed * 1.4;
-          moveX = f.checkSpot.peekX - f.x;
-          moveY = f.checkSpot.peekY - f.y;
-          f.facing = approachAngle(f.facing, Math.atan2(moveY, moveX), FARMER.turnRate * dt);
-        } else {
-          out.checkedSpot = f.checkSpot;
-          f.checkSpot = null;
-        }
-      }
-      if (f.searchT <= 0) {
-        f.state = STATE.PATROL;
-        f.target = null;
-        f.checkSpot = null;
-        f.waypoint = nearestWaypoint(f, ctx.route);
-        f.wait = 0.4;
-        f.bubble = '';
-      }
-    }
+    const searchMove = updateSearch(f, dt, ctx, out);
+    speed = searchMove.speed;
+    moveX = searchMove.moveX;
+    moveY = searchMove.moveY;
   } else {
     // Patrol: a loop of waypoints with a pause and a scan at each.
     const route = ctx.route;
@@ -362,6 +320,109 @@ export function updateFarmer(f, turkey, dt, ctx) {
   return out;
 }
 
+/**
+ * Searching: walk to the last-seen spot, sweep the lantern slowly across the floor, poke one
+ * nearby hiding place, and give up after a few seconds. The slow sweep and the trodden trail are
+ * what make the search readable at a glance.
+ */
+export function updateSearch(f, dt, ctx, out) {
+  const move = { speed: 0, moveX: 0, moveY: 0 };
+  f.searchT -= dt;
+  if (f.flushSpot) {
+    // He watched the turkey duck behind this prop: walk over and flush it out.
+    const spot = f.flushSpot;
+    const d = Math.hypot(spot.peekX - f.x, spot.peekY - f.y);
+    if (d > 26) {
+      move.speed = f.chaseSpeed * 0.9;
+      move.moveX = spot.peekX - f.x;
+      move.moveY = spot.peekY - f.y;
+      f.facing = approachAngle(f.facing, Math.atan2(move.moveY, move.moveX), FARMER.turnRate * dt);
+    } else if (!f.flushing) {
+      f.flushing = true;
+      f.flushPause = FARMER.flushPause;
+      setBubble(f, '!', 1.0);
+    } else if (f.flushPause <= 0) {
+      out.flushed = true;
+      out.flushedSpot = spot;
+      f.flushSpot = null;
+      f.flushing = false;
+      f.target = { x: spot.peekX, y: spot.peekY };
+      f.searchT = Math.max(f.searchT, 1.4);
+      setBubble(f, '!', 0.9);
+    }
+    f.searchT = Math.max(f.searchT, 1.2);
+  } else if (f.target && Math.hypot(f.target.x - f.x, f.target.y - f.y) > 16 && f.searchT > 0.4) {
+    move.speed = f.patrolSpeed * 1.5;
+    move.moveX = f.target.x - f.x;
+    move.moveY = f.target.y - f.y;
+    f.facing = approachAngle(f.facing, Math.atan2(move.moveY, move.moveX), FARMER.turnRate * dt);
+  } else {
+    // Sweep the area: a slow, wide lantern pass, one hiding place poked, then give up.
+    f.sweep += dt * 1.05;
+    const want = (f.target ? Math.atan2(f.target.y - f.y, f.target.x - f.x) : f.facing) + Math.sin(f.sweep * 1.8) * 1.2;
+    f.facing = approachAngle(f.facing, want, 1.5 * dt);
+    if (!f.checkSpot && !f.checkedSpot) {
+      let best = null;
+      let bestD = 150;
+      for (const spot of ctx.hides) {
+        const d = Math.hypot(spot.peekX - f.x, spot.peekY - f.y);
+        if (d < bestD) {
+          bestD = d;
+          best = spot;
+        }
+      }
+      if (best) {
+        f.checkSpot = best;
+        f.checkedSpot = true;
+      }
+    }
+    if (f.checkSpot) {
+      const d = Math.hypot(f.checkSpot.peekX - f.x, f.checkSpot.peekY - f.y);
+      if (d > 26) {
+        move.speed = f.patrolSpeed * 1.4;
+        move.moveX = f.checkSpot.peekX - f.x;
+        move.moveY = f.checkSpot.peekY - f.y;
+        f.facing = approachAngle(f.facing, Math.atan2(move.moveY, move.moveX), FARMER.turnRate * dt);
+      } else {
+        out.checkedSpot = f.checkSpot;
+        f.checkSpot = null;
+      }
+    }
+    if (f.searchT <= 0) {
+      f.state = STATE.PATROL;
+      f.target = null;
+      f.searchOrigin = null;
+      f.searchTrail = [];
+      f.checkSpot = null;
+      f.waypoint = nearestWaypoint(f, ctx.route);
+      f.wait = 0.4;
+      f.bubble = '';
+    }
+  }
+  return move;
+}
+
+/**
+ * Chase aim point. When the bird sits between the farmer and the exit and is roughly on the exit
+ * line, he aims a little past it toward the exit instead of straight at it: a fair cornering cut
+ * (the lead is capped) rather than a teleport or a speed cheat.
+ */
+export function cornerTarget(f, turkey, exit) {
+  if (!exit) return { x: turkey.x, y: turkey.y, cornering: false };
+  const dx = turkey.x - f.x;
+  const dy = turkey.y - f.y;
+  const dist = Math.hypot(dx, dy);
+  const ex = exit.x - turkey.x;
+  const ey = exit.y - turkey.y;
+  const exitDist = Math.hypot(ex, ey);
+  if (dist < 34 || dist > 340 || exitDist < 80) return { x: turkey.x, y: turkey.y, cornering: false };
+  if (Math.abs(angleDelta(Math.atan2(dy, dx), Math.atan2(ey, ex))) > FARMER.cornerAngle) {
+    return { x: turkey.x, y: turkey.y, cornering: false };
+  }
+  const lead = Math.min(FARMER.cornerLead, 16 + dist * 0.16);
+  return { x: turkey.x + (ex / exitDist) * lead, y: turkey.y + (ey / exitDist) * lead, cornering: true };
+}
+
 /** A gobble from across the room: he stops, looks, and goes to check it (never mid-chase). */
 export function lureFarmer(f, x, y) {
   if (f.state === STATE.CHASE) return false;
@@ -380,6 +441,8 @@ export function startChase(f, x, y) {
   f.searchT = 0;
   f.flushSpot = null;
   f.flushing = false;
+  f.searchOrigin = null;
+  f.searchTrail = [];
   f.stun = 0.5;
   f.loseT = 0;
   setBubble(f, '!', 1.1);
@@ -393,6 +456,9 @@ export function markFlush(f, spot) {
   f.searchOrigin = { x: spot.peekX, y: spot.peekY };
   f.flushSpot = spot;
   f.flushing = false;
+  f.cornering = false;
+  f.searchTrail = [{ x: spot.peekX, y: spot.peekY, age: 0 }];
+  f.trailT = 0;
   f.searchT = Math.max(2.2, f.searchTime);
   f.loseT = 0;
   setBubble(f, '!', 1.2);

@@ -795,28 +795,81 @@ export function drawTurkey(ctx, t, time) {
 }
 
 /** Just the head of a hiding turkey, peeping over the prop it ducked behind. */
-export function drawTurkeyPeek(ctx, spot, time, poke = 0) {
+export function drawTurkeyPeek(ctx, spot, time, poke = 0, alert = false) {
   const x = spot.peekX;
   const y = spot.peekY;
-  const look = Math.sin(time * 1.7) * 3;
+  const look = Math.sin(time * 1.7) * (alert ? 5 : 3);
+  const breathe = alert ? 0 : Math.sin(time * 2.1) * 1.2;
   ctx.save();
-  ctx.translate(x + look, y - poke);
-  fillCircle(ctx, 0, 0, 11, C.brown);
+  ctx.translate(x + look, y - poke + breathe);
+  ctx.scale(2.0, 2.0);
+
+  // Shoulders and a hint of the fan, crouched behind the prop.
+  ellipse(ctx, 0, 14, 19, 10);
+  ctx.fillStyle = C.brown;
+  ctx.fill();
   ctx.strokeStyle = C.ink;
-  ctx.lineWidth = 2.2;
-  circle(ctx, 0, 0, 11);
+  ctx.lineWidth = 1.6;
   ctx.stroke();
-  fillCircle(ctx, -4, -2, 2.6, C.cream);
-  fillCircle(ctx, 4, -2, 2.6, C.cream);
-  fillCircle(ctx, -4, -1.4, 1.4, C.ink);
-  fillCircle(ctx, 4, -1.4, 1.4, C.ink);
+  ellipse(ctx, -14, 17, 6, 9, -0.5);
+  ctx.fillStyle = C.rustDark;
+  ctx.fill();
+  ellipse(ctx, 14, 17, 6, 9, 0.5);
+  ctx.fill();
+
+  // Head.
+  fillCircle(ctx, 0, -1, 13, C.brown);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2;
+  circle(ctx, 0, -1, 13);
+  ctx.stroke();
+
+  // Wattle.
+  fillCircle(ctx, 0, 13, 4.2, C.red);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.2;
+  circle(ctx, 0, 13, 4.2);
+  ctx.stroke();
+
+  // Wide eyes that follow the lantern; brows and a sweat bead when the cone passes over.
+  fillCircle(ctx, -5.5, -5, 4.4, C.cream);
+  fillCircle(ctx, 5.5, -5, 4.4, C.cream);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.2;
+  circle(ctx, -5.5, -5, 4.4);
+  ctx.stroke();
+  circle(ctx, 5.5, -5, 4.4);
+  ctx.stroke();
+  const pupil = alert ? 2.3 : 1.8;
+  fillCircle(ctx, -4.2, -4.4, pupil, C.ink);
+  fillCircle(ctx, 6.8, -4.4, pupil, C.ink);
+  if (alert) {
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-9.6, -11);
+    ctx.lineTo(-2.6, -8);
+    ctx.moveTo(9.6, -11);
+    ctx.lineTo(2.6, -8);
+    ctx.stroke();
+    fillCircle(ctx, 15, -14, 3, C.cream);
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 1.2;
+    circle(ctx, 15, -14, 3);
+    ctx.stroke();
+  }
+
+  // Beak.
   ctx.beginPath();
-  ctx.moveTo(-3, 4);
-  ctx.lineTo(0, 10);
-  ctx.lineTo(3, 4);
+  ctx.moveTo(-4, 3);
+  ctx.lineTo(0, 11);
+  ctx.lineTo(4, 3);
+  ctx.closePath();
   ctx.fillStyle = C.gold;
   ctx.fill();
-  fillCircle(ctx, 0, 10, 2.8, C.red);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
   ctx.restore();
 }
 

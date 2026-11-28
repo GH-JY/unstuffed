@@ -4,7 +4,7 @@ import {
   C, clamp, drawCorn, drawPumpkin, drawHayBale, drawBush, drawTable, drawCounter, drawCrate,
   drawStove, drawChair, drawPot, drawKnife, drawDoor, drawTurkey, drawTurkeyPeek, drawFarmer,
   drawBubble, drawTrough, drawWallPartition, drawFireplace, drawSofa, drawFridge, fillRR, rr,
-  fillCircle, ellipse,
+  fillCircle, circle, ellipse,
 } from './art.js';
 import { ROOM } from './config.js';
 import { visionCone, STATE } from './farmer.js';
@@ -577,12 +577,88 @@ function drawHazards(ctx, state, time) {
 
 /* ------------------------------------------------------------------------- characters */
 
+/** The search cone: amber, dashed and sweeping slowly, so a searching farmer reads instantly. */
+export function drawSearchCone(ctx, f, rects, time) {
+  const points = visionCone(f, rects, 42);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(f.x, f.y, 12, f.x, f.y, f.visionRange);
+  grad.addColorStop(0, 'rgba(217,154,51,0.30)');
+  grad.addColorStop(0.7, 'rgba(217,154,51,0.13)');
+  grad.addColorStop(1, 'rgba(217,154,51,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(233,185,78,0.75)';
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([11, 8]);
+  ctx.lineDashOffset = -time * 30;
+  ctx.stroke();
+  // The lantern sweep: a pale arc crawling across the cone with the slow search sweep.
+  const sway = Math.sin(f.sweep * 1.8) * 0.14;
+  ctx.beginPath();
+  ctx.arc(f.x, f.y, f.visionRange * 0.7, f.facing - f.visionHalf * 0.8 + sway, f.facing + f.visionHalf * 0.8 + sway);
+  ctx.strokeStyle = 'rgba(245,231,201,0.55)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([3, 11]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The trodden path back to the last-seen spot: dashed line, alternating boot prints, pulsing ring. */
+export function drawSearchTrail(ctx, f, time) {
+  ctx.save();
+  const trail = f.searchTrail;
+  if (trail && trail.length > 0) {
+    ctx.strokeStyle = 'rgba(101,67,42,0.48)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([7, 9]);
+    ctx.beginPath();
+    ctx.moveTo(trail[0].x, trail[0].y);
+    for (let i = 1; i < trail.length; i += 1) ctx.lineTo(trail[i].x, trail[i].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < trail.length; i += 1) {
+      const p = trail[i];
+      const q = trail[Math.min(i + 1, trail.length - 1)];
+      const ang = Math.atan2(q.y - p.y, q.x - p.x);
+      const side = i % 2 === 0 ? 1 : -1;
+      const ox = Math.cos(ang + Math.PI / 2) * 8.5 * side;
+      const oy = Math.sin(ang + Math.PI / 2) * 8.5 * side;
+      ctx.save();
+      ctx.translate(p.x + ox, p.y + oy);
+      ctx.rotate(ang);
+      ctx.globalAlpha = Math.max(0.16, 0.62 - p.age * 0.1);
+      ellipse(ctx, 0, 0, 6.4, 3.4);
+      ctx.fillStyle = C.brown;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  if (f.searchOrigin) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 4.4);
+    ctx.globalAlpha = 0.5 + pulse * 0.4;
+    ctx.strokeStyle = 'rgba(233,185,78,0.95)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]);
+    circle(ctx, f.searchOrigin.x, f.searchOrigin.y, 18 + pulse * 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawVision(ctx, state, time) {
   const f = state.farmer;
   if (!f) return;
   const points = visionCone(f, state.stage.occluders, 42);
   const chase = f.state === STATE.CHASE;
   const search = f.state === STATE.SEARCH;
+  if (search) {
+    drawSearchCone(ctx, f, state.stage.occluders, time);
+    return;
+  }
   const tint = chase ? '194,59,42' : search ? '217,154,51' : '233,185,78';
   ctx.save();
   ctx.beginPath();
@@ -614,13 +690,17 @@ function drawFarmerAndBubble(ctx, state, time) {
   if (f.bubble && f.bubbleT > 0) {
     const tint = f.state === STATE.CHASE ? '#f3c4b2' : C.cream;
     drawBubble(ctx, f.x, f.y - 46, f.bubble, tint, 1);
+  } else if (f.state === STATE.SEARCH) {
+    // A ? stays above him for the whole search, so the state reads at a glance.
+    const pulse = 1.15 + Math.sin(time * 4) * 0.12;
+    drawBubble(ctx, f.x, f.y - 52, '?', C.gold, pulse);
   }
 }
 
 function drawBird(ctx, state, time) {
   const t = state.turkey;
   if (t.hidden && t.hideSpot) {
-    drawTurkeyPeek(ctx, t.hideSpot, time, Math.sin(time * 3) * 1.5);
+    drawTurkeyPeek(ctx, t.hideSpot, time, Math.sin(time * 3) * (t.peeking ? 3.5 : 1.5), Boolean(t.peeking));
     return;
   }
   drawTurkey(ctx, t, time);
@@ -708,6 +788,7 @@ export function drawWorld(ctx, state, time) {
   drawOutside(ctx);
   drawFloor(ctx, stage, time);
   drawDoor(ctx, stage.exit, time);
+  if (state.farmer) drawSearchTrail(ctx, state.farmer, time);
   for (const cob of state.cornField) {
     if (!cob.taken) drawCorn(ctx, cob, time);
   }

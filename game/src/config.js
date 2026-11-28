@@ -36,6 +36,8 @@ export const FARMER = {
   flushPause: 0.55,
   hearSprint: 205,
   closeSee: 96,
+  cornerAngle: 0.85,
+  cornerLead: 58,
 };
 
 export const GOBBLE = {

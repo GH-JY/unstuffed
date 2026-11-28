@@ -9,7 +9,7 @@ import { drawGame } from './render.js';
 import { drawHud } from './hud.js';
 import { drawTitle, drawEscaped } from './screens.js';
 import { spawnPumpkin, spawnPumpkinAt, spawnKnifeAt } from './hazards.js';
-import { startChase } from './farmer.js';
+import { startChase, STATE } from './farmer.js';
 
 const NAMES = ['title', 'farmyard', 'kitchen', 'escaped'];
 const TITLE_BEST = 5340;
@@ -84,60 +84,73 @@ function stageKitchen(world, seed) {
   state.banner = null;
   freezeSoilTimers(state.hazards);
 
-  // All three oven jets are lit for the frame: clock 0.85 plus fourteen 1/60 s ticks keeps each in
-  // its 'on' window (1.08, 1.40 and 1.72 on a 3.8 s cycle).
+  // All three oven jets are lit for the frame: clock 0.85 plus fourteen ticks lands at 1.083,
+  // inside each jet on window.
   state.hazards.clock = 0.85;
-
   const turkey = state.turkey;
-  // The bird sprints right into a real hop and, fourteen ticks later, hangs at the apex over the
-  // bare checker between the first and second jets: the flames of the leftmost jet lick up just
-  // behind its tail fan, while the body and head sit over clear floor. Its hit circle clears the
-  // flame slot at ground y 444 (radius 18 reaches 462; the jet top is 470), so this is a real,
-  // damage-free pose from the shipped update loop.
-  turkey.x = 250;
-  turkey.y = 444;
-  turkey.facing = 0;
-  turkey.stamina = 42;
+  turkey.x = 615;
+  turkey.y = 382;
+  turkey.facing = 2.3;
 
-  // Cobb scans from the right; his lantern cone washes across the checker toward the bird.
+  const run = { mx: 0, my: 0, sprint: false, hop: false, hide: false, gobble: null };
+  for (let i = 0; i < 14; i += 1) world.update(STEP, run);
+
+  // The bird has ducked behind the first counter and pokes its head out while Cobb searches:
+  // the question-mark bubble, the slow amber cone, the boot-print path and the peek all come
+  // from the real state machine.
+  const spot = state.stage.hides[0];
+  turkey.hidden = true;
+  turkey.hideSpot = spot;
+  turkey.x = spot.cx;
+  turkey.y = spot.cy;
+  turkey.vx = 0;
+  turkey.vy = 0;
+  turkey.z = 0;
+  turkey.stamina = 46;
+  turkey.invuln = 0;
+  turkey.peeking = true;
+
   const farmer = state.farmer;
-  farmer.x = 960;
-  farmer.y = 420;
-  farmer.facing = 2.9;
-  farmer.wait = 5;
-  farmer.sweep = 0;
+  farmer.x = 838;
+  farmer.y = 466;
+  farmer.facing = Math.atan2(spot.peekY - farmer.y, spot.peekX - farmer.x);
+  farmer.state = STATE.SEARCH;
+  farmer.target = { x: spot.peekX, y: spot.peekY };
+  farmer.searchOrigin = { x: 700, y: 418 };
+  farmer.searchT = 3.2;
+  farmer.checkSpot = null;
+  farmer.checkedSpot = false;
+  farmer.flushSpot = null;
+  farmer.flushing = false;
+  farmer.bubble = '';
+  farmer.bubbleT = 0;
+  farmer.sweep = 0.35;
+  farmer.stun = 0;
+  farmer.moving = true;
+  farmer.searchTrail = [
+    { x: 700, y: 418, age: 2.9 },
+    { x: 724, y: 432, age: 2.5 },
+    { x: 748, y: 444, age: 2.1 },
+    { x: 772, y: 452, age: 1.7 },
+    { x: 796, y: 460, age: 1.2 },
+    { x: 818, y: 464, age: 0.7 },
+    { x: 838, y: 466, age: 0.2 },
+  ];
 
-  const run = { mx: 1, my: 0, sprint: false, hop: true, hide: false, gobble: null };
-  for (let i = 0; i < 14; i += 1) {
-    world.update(STEP, run);
-    run.hop = false;
-  }
-
-  // Keep the simulated hop pose (z, hopT, facing); only pin the bird's exact ground spot, in the
-  // clear gap between the two jets so its whole silhouette reads against pale checker.
-  turkey.x = 310;
-  turkey.y = 444;
-
-  // A carving knife on a rising diagonal above the tail: the handle sits just over the tail fan
-  // and the blade climbs up-right past the shoulder, with its ghosts and speed lines trailing left
-  // and staying above both the bird and the flame tips. The blade never crosses the body or head.
-  spawnKnifeAt(state.hazards.list, 298, 350, -0.22, 520);
+  // A carving knife crosses the checker on the far side of the counter: the kitchen is still live.
+  spawnKnifeAt(state.hazards.list, 724, 300, -0.24, 540);
   const knife = state.hazards.list[state.hazards.list.length - 1];
-  knife.spin = knife.angle + Math.PI; // blade leads the flight, handle trails
+  knife.spin = knife.angle + Math.PI;
 
   const rng = createRandom(seed + 29);
-  // Embers at the three lit jets, kept clear of the bird so no spark reads as fire on it.
   emitSparkles(state.particles, 150, 486, 8, rng, '#f4a62c');
   emitSparkles(state.particles, 270, 484, 8, rng, '#ffd27a');
   emitSparkles(state.particles, 392, 478, 10, rng, '#e8781f');
   emitSparkles(state.particles, 558, 478, 10, rng, '#ffc862');
-  // A second, higher burst so the embers read as sparks in the air, not just glow at the grates.
   emitSparkles(state.particles, 396, 424, 6, rng, '#f4a62c');
   emitSparkles(state.particles, 562, 430, 6, rng, '#ffd27a');
-  // Dust hanging under the bird's shadow, kept in the clear gap so it never washes over a flame.
-  emitDust(state.particles, 292, 456, 4, rng);
-  emitDust(state.particles, 314, 461, 4, rng);
-  emitDust(state.particles, 664, 560, 4, rng);
+  emitDust(state.particles, 604, 392, 5, rng);
+  emitDust(state.particles, 620, 396, 4, rng);
 
   state.banner = null;
   state.score = 3120;
@@ -145,9 +158,6 @@ function stageKitchen(world, seed) {
   state.lives = 2;
   state.gobbleCd = 0;
   state.time = 91.7;
-  turkey.stamina = 39;
-  turkey.moving = true;
-  turkey.invuln = 0;
   state.cornField[0].taken = true;
   state.cornField[1].taken = true;
   state.cornField[2].taken = true;
@@ -168,11 +178,12 @@ export function runShot(name, seed, ctx) {
     const world = createWorld();
     const state = world.state;
     world.reset(seed);
-    state.score = 5340;
+    state.score = 6240;
+    state.newBest = true;
     state.cornCount = 5;
     state.time = 149.6;
     state.lives = 2;
-    state.timeBonus = 150;
+    state.timeBonus = 180;
     state.heartBonus = 400;
     state.escaped = true;
     paint = () => drawEscaped(ctx, state, 0.46, TITLE_BEST);
